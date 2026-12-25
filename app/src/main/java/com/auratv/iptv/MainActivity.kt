@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.*
 import com.google.android.exoplayer2.*
 import com.google.android.exoplayer2.drm.*
 import com.google.android.exoplayer2.source.DefaultMediaSourceFactory
+import com.google.android.exoplayer2.trackselection.DefaultTrackSelector
 import com.google.android.exoplayer2.ui.StyledPlayerView
 import com.google.android.exoplayer2.upstream.DefaultHttpDataSource
 import com.google.android.gms.security.ProviderInstaller
@@ -124,7 +125,12 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {}
         }
 
-        player = ExoPlayer.Builder(this).setMediaSourceFactory(ms).build()
+        val trackSelector = DefaultTrackSelector(this)
+        player = ExoPlayer.Builder(this)
+            .setTrackSelector(trackSelector)
+            .setMediaSourceFactory(ms)
+            .build()
+
         playerView.player = player
         player?.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(s: Int) {
