@@ -39,11 +39,18 @@ class MainActivity : AppCompatActivity() {
     private var selectedGroup: String = "Indonesia Channels"
     private var isFullscreen = false
 
+    private val okHttpClient: OkHttpClient by lazy {
+        Tls12SocketFactory.enableTls12(OkHttpClient.Builder()).build()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
             try { ProviderInstaller.installIfNeeded(this) } catch (_: Exception) {}
         }
+        // Aktifkan TLS 1.2 secara global untuk HttpsURLConnection (ExoPlayer & Glide)
+        okHttpClient
+
         setContentView(R.layout.activity_main)
         playerContainer = findViewById(R.id.playerContainer)
         playerView = findViewById(R.id.playerView)
@@ -55,7 +62,6 @@ class MainActivity : AppCompatActivity() {
         rvChannels.layoutManager = GridLayoutManager(this, 4)
         rvChannels.adapter = adapter
 
-        // Otomatis memunculkan ikon Fullscreen di pojok kanan bawah kontrol video
         playerView.setFullscreenButtonClickListener { enterFullscreen ->
             toggleFullscreen(enterFullscreen)
         }
@@ -124,11 +130,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun fetchPlaylist() {
         loadingProgress.visibility = View.VISIBLE
-        OkHttpClient().newCall(Request.Builder().url(playlistUrl).build()).enqueue(object : Callback {
+        okHttpClient.newCall(Request.Builder().url(playlistUrl).build()).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 runOnUiThread {
                     loadingProgress.visibility = View.GONE
-                    Toast.makeText(this@MainActivity, "Gagal memuat playlist", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Gagal: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
             override fun onResponse(call: Call, response: Response) {
