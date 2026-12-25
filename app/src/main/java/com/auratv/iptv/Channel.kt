@@ -1,0 +1,2 @@
+package com.auratv.iptv
+data class Channel(val name: String, val logoUrl: String, val group: String, val streamUrl: String, val headers: Map<String, String> = emptyMap(), val clearKey: Pair<String, String>? = null)
