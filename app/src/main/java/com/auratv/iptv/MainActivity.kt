@@ -23,6 +23,8 @@ import com.google.android.exoplayer2.upstream.DefaultHttpDataSource
 import com.google.android.gms.security.ProviderInstaller
 import okhttp3.*
 import java.io.IOException
+import org.conscrypt.Conscrypt
+import java.security.Security
 
 class MainActivity : AppCompatActivity() {
     private val playlistUrl = "https://raw.githubusercontent.com/dhasap/dhanytv/refs/heads/main/dhanytv.m3u"
@@ -45,6 +47,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        try {
+            Security.insertProviderAt(Conscrypt.newProvider(), 1)
+        } catch (_: Exception) {}
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
             try { ProviderInstaller.installIfNeeded(this) } catch (_: Exception) {}
         }
