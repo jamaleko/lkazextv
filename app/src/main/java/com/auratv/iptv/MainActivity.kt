@@ -14,6 +14,7 @@ import com.google.android.exoplayer2.drm.*
 import com.google.android.exoplayer2.source.DefaultMediaSourceFactory
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector
 import com.google.android.exoplayer2.ui.StyledPlayerView
+import com.google.android.exoplayer2.ui.TrackSelectionDialogBuilder
 import com.google.android.exoplayer2.upstream.DefaultHttpDataSource
 import com.google.android.gms.security.ProviderInstaller
 import okhttp3.*
@@ -27,6 +28,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var spinnerGroup: Spinner
     private lateinit var etSearch: EditText
     private var player: ExoPlayer? = null
+    private var trackSelector: DefaultTrackSelector? = null
     private lateinit var adapter: ChannelAdapter
     private var allChannels: List<Channel> = emptyList()
     private var selectedGroup: String = "Indonesia Channels"
@@ -45,11 +47,16 @@ class MainActivity : AppCompatActivity() {
         adapter = ChannelAdapter(emptyList()) { playChannel(it) }
         rvChannels.layoutManager = GridLayoutManager(this, 4)
         rvChannels.adapter = adapter
+
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) = filterChannels()
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
         })
+
+        findViewById<Button>(R.id.btnQuality).setOnClickListener {
+            showQualityDialog()
+        }
         findViewById<Button>(R.id.btnCommunity).setOnClickListener {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me"))) } catch (_: Exception) {}
         }
@@ -57,6 +64,25 @@ class MainActivity : AppCompatActivity() {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://trakteer.id"))) } catch (_: Exception) {}
         }
         fetchPlaylist()
+    }
+
+    private fun showQualityDialog() {
+        val currentPlayer = player ?: return
+        val tracks = currentPlayer.currentTracks
+        val hasVideoTracks = tracks.groups.any { it.type == C.TRACK_TYPE_VIDEO && it.isSupported }
+        if (!hasVideoTracks) {
+            Toast.makeText(this, "Pilihan kualitas belum tersedia untuk saluran ini", Toast.LENGTH_SHORT).show()
+            return
+        }
+        TrackSelectionDialogBuilder(
+            this,
+            "Pilih Kualitas Video",
+            currentPlayer,
+            C.TRACK_TYPE_VIDEO
+        ).setShowDisableOption(false)
+            .setAllowAdaptiveSelections(true)
+            .build()
+            .show()
     }
 
     private fun fetchPlaylist() {
@@ -125,9 +151,9 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {}
         }
 
-        val trackSelector = DefaultTrackSelector(this)
+        trackSelector = DefaultTrackSelector(this)
         player = ExoPlayer.Builder(this)
-            .setTrackSelector(trackSelector)
+            .setTrackSelector(trackSelector!!)
             .setMediaSourceFactory(ms)
             .build()
 
