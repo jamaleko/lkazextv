@@ -1,4 +1,4 @@
-name: Build APK
+name: Build Release APK
 on:
   #push:
   #  branches: [ main, master ]
@@ -15,8 +15,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '7.6.4'
-      - run: gradle assembleDebug
+      - name: Generate Release Keystore
+        run: |
+          keytool -genkeypair -v -keystore app/release.keystore -alias kazetv -keyalg RSA -keysize 2048 -validity 10000 -storepass kazetv123 -keypass kazetv123 -dname "CN=KazeTV, OU=Dev, O=KazeTV, L=ID, ST=ID, C=ID"
+      - name: Build Signed Release APK
+        run: gradle assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: AuraTV-KitKat-Debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: KazeTV-KitKat-Release
+          path: app/build/outputs/apk/release/app-release.apk
