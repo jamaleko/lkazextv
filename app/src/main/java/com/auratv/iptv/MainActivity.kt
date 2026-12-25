@@ -1,11 +1,15 @@
 package com.auratv.iptv
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.*
 import android.text.*
 import android.util.Base64
+import android.util.TypedValue
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.*
@@ -22,6 +26,7 @@ import java.io.IOException
 
 class MainActivity : AppCompatActivity() {
     private val playlistUrl = "https://raw.githubusercontent.com/dhasap/dhanytv/refs/heads/main/dhanytv.m3u"
+    private lateinit var playerContainer: FrameLayout
     private lateinit var playerView: StyledPlayerView
     private lateinit var loadingProgress: ProgressBar
     private lateinit var rvChannels: RecyclerView
@@ -32,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: ChannelAdapter
     private var allChannels: List<Channel> = emptyList()
     private var selectedGroup: String = "Indonesia Channels"
+    private var isFullscreen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +45,7 @@ class MainActivity : AppCompatActivity() {
             try { ProviderInstaller.installIfNeeded(this) } catch (_: Exception) {}
         }
         setContentView(R.layout.activity_main)
+        playerContainer = findViewById(R.id.playerContainer)
         playerView = findViewById(R.id.playerView)
         loadingProgress = findViewById(R.id.loadingProgress)
         rvChannels = findViewById(R.id.rvChannels)
@@ -47,6 +54,11 @@ class MainActivity : AppCompatActivity() {
         adapter = ChannelAdapter(emptyList()) { playChannel(it) }
         rvChannels.layoutManager = GridLayoutManager(this, 4)
         rvChannels.adapter = adapter
+
+        // Otomatis memunculkan ikon Fullscreen di pojok kanan bawah kontrol video
+        playerView.setFullscreenButtonClickListener { enterFullscreen ->
+            toggleFullscreen(enterFullscreen)
+        }
 
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) = filterChannels()
@@ -64,6 +76,31 @@ class MainActivity : AppCompatActivity() {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://trakteer.id"))) } catch (_: Exception) {}
         }
         fetchPlaylist()
+    }
+
+    private fun toggleFullscreen(fullscreen: Boolean) {
+        isFullscreen = fullscreen
+        val params = playerContainer.layoutParams
+        if (fullscreen) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            params.height = ViewGroup.LayoutParams.MATCH_PARENT
+        } else {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            params.height = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 220f, resources.displayMetrics
+            ).toInt()
+        }
+        playerContainer.layoutParams = params
+    }
+
+    override fun onBackPressed() {
+        if (isFullscreen) {
+            toggleFullscreen(false)
+        } else {
+            super.onBackPressed()
+        }
     }
 
     private fun showQualityDialog() {
