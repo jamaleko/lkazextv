@@ -1,5 +1,7 @@
 package com.auratv.iptv
 
+import com.startapp.sdk.adsbase.StartAppAd
+import com.startapp.sdk.adsbase.StartAppSDK
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.net.Uri
@@ -55,6 +57,8 @@ class MainActivity : AppCompatActivity() {
         }
         // Aktifkan TLS 1.2 secara global untuk HttpsURLConnection (ExoPlayer & Glide)
         okHttpClient
+        StartAppSDK.init(this, "211824823", false)
+        StartAppAd.disableSplash()
 
         setContentView(R.layout.activity_main)
         playerContainer = findViewById(R.id.playerContainer)
