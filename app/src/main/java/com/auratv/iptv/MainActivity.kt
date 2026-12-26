@@ -1,5 +1,6 @@
 package com.auratv.iptv
 
+import com.startapp.sdk.ads.banner.Banner
 import com.startapp.sdk.adsbase.StartAppAd
 import com.startapp.sdk.adsbase.StartAppSDK
 import android.content.Intent
@@ -58,9 +59,13 @@ class MainActivity : AppCompatActivity() {
         // Aktifkan TLS 1.2 secara global untuk HttpsURLConnection (ExoPlayer & Glide)
         okHttpClient
         StartAppSDK.init(this, "211824823", false)
+        StartAppSDK.setTestAdsEnabled(true) // Hapus atau ubah ke false jika sudah siap rilis
         StartAppAd.disableSplash()
 
         setContentView(R.layout.activity_main)
+        val startAppBanner = findViewById<Banner>(R.id.startAppBanner)
+        startAppBanner.loadAd()
+
         playerContainer = findViewById(R.id.playerContainer)
         playerView = findViewById(R.id.playerView)
         loadingProgress = findViewById(R.id.loadingProgress)
