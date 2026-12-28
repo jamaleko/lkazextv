@@ -251,10 +251,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun finishLoadingPlaylists(results: Array<List<Channel>?>) {
         loadingProgress.visibility = View.GONE
-        // Gabungkan KITKATJOSS (Indonesia 2) di urutan atas, diikuti dhanytv.m3u
-        val list2 = results[1] ?: emptyList()
+        // Gabungkan dhanytv.m3u (list1) di urutan paling atas, diikuti KITKATJOSS (list2)
         val list1 = results[0] ?: emptyList()
-        allChannels = list2 + list1
+        val list2 = results[1] ?: emptyList()
+        allChannels = list1 + list2
 
         if (allChannels.isEmpty()) {
             Toast.makeText(this, "Gagal memuat daftar saluran", Toast.LENGTH_LONG).show()
