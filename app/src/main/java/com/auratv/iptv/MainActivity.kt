@@ -33,7 +33,7 @@ import java.io.IOException
 import java.security.Security
 
 class MainActivity : AppCompatActivity() {
-    private val playlistUrl = "https://raw.githubusercontent.com/dhasap/dhanytv/refs/heads/main/dhanytv.m3u"
+    private val playlistUrl = "https://raw.githubusercontent.com/jamaleko/dhanytv/refs/heads/main/dhanytv.m3u"
     private lateinit var playerContainer: FrameLayout
     private lateinit var playerView: StyledPlayerView
     private lateinit var loadingProgress: ProgressBar
@@ -45,7 +45,7 @@ class MainActivity : AppCompatActivity() {
     private var trackSelector: DefaultTrackSelector? = null
     private lateinit var adapter: ChannelAdapter
     private var allChannels: List<Channel> = emptyList()
-    private var selectedGroup: String = "Indonesia Channels"
+    private var selectedGroup: String = "Indonesia 2"
     private var isFullscreen = false
 
     private val okHttpClient: OkHttpClient by lazy {
@@ -206,7 +206,7 @@ class MainActivity : AppCompatActivity() {
         val sa = ArrayAdapter(this, android.R.layout.simple_spinner_item, groups)
         sa.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spinnerGroup.adapter = sa
-        val idx = groups.indexOfFirst { it.contains("Indonesia", ignoreCase = true) }
+        val idx = groups.indexOfFirst { it.contains("Indonesia 2", ignoreCase = true) }
         if (idx >= 0) spinnerGroup.setSelection(idx)
         spinnerGroup.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
