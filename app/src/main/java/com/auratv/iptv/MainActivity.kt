@@ -1,10 +1,9 @@
 package com.auratv.iptv
 
-import com.startapp.sdk.ads.banner.Banner
-import com.startapp.sdk.adsbase.StartAppAd
-import com.startapp.sdk.adsbase.StartAppSDK
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.graphics.Color
 import android.net.Uri
 import android.os.*
 import android.text.*
@@ -13,6 +12,10 @@ import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.*
@@ -25,8 +28,8 @@ import com.google.android.exoplayer2.ui.TrackSelectionDialogBuilder
 import com.google.android.exoplayer2.upstream.DefaultHttpDataSource
 import com.google.android.gms.security.ProviderInstaller
 import okhttp3.*
-import java.io.IOException
 import org.conscrypt.Conscrypt
+import java.io.IOException
 import java.security.Security
 
 class MainActivity : AppCompatActivity() {
@@ -37,6 +40,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rvChannels: RecyclerView
     private lateinit var spinnerGroup: Spinner
     private lateinit var etSearch: EditText
+    private lateinit var adWebView: WebView
     private var player: ExoPlayer? = null
     private var trackSelector: DefaultTrackSelector? = null
     private lateinit var adapter: ChannelAdapter
@@ -50,21 +54,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        try {
-            Security.insertProviderAt(Conscrypt.newProvider(), 1)
-        } catch (_: Exception) {}
+        try { Security.insertProviderAt(Conscrypt.newProvider(), 1) } catch (_: Exception) {}
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
             try { ProviderInstaller.installIfNeeded(this) } catch (_: Exception) {}
         }
-        // Aktifkan TLS 1.2 secara global untuk HttpsURLConnection (ExoPlayer & Glide)
         okHttpClient
-        StartAppSDK.init(this, "211824823", false)
-        //StartAppSDK.setTestAdsEnabled(true) // Hapus atau ubah ke false jika sudah siap rilis
-        StartAppAd.disableSplash()
 
         setContentView(R.layout.activity_main)
-        val startAppBanner = findViewById<Banner>(R.id.startAppBanner)
-        startAppBanner.loadAd()
+        adWebView = findViewById(R.id.adWebView)
+        setupAdsterraBanner()
 
         playerContainer = findViewById(R.id.playerContainer)
         playerView = findViewById(R.id.playerView)
@@ -76,19 +74,14 @@ class MainActivity : AppCompatActivity() {
         rvChannels.layoutManager = GridLayoutManager(this, 4)
         rvChannels.adapter = adapter
 
-        playerView.setFullscreenButtonClickListener { enterFullscreen ->
-            toggleFullscreen(enterFullscreen)
-        }
-
+        playerView.setFullscreenButtonClickListener { toggleFullscreen(it) }
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) = filterChannels()
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
         })
 
-        findViewById<Button>(R.id.btnQuality).setOnClickListener {
-            showQualityDialog()
-        }
+        findViewById<Button>(R.id.btnQuality).setOnClickListener { showQualityDialog() }
         findViewById<Button>(R.id.btnCommunity).setOnClickListener {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me"))) } catch (_: Exception) {}
         }
@@ -96,6 +89,61 @@ class MainActivity : AppCompatActivity() {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://trakteer.id"))) } catch (_: Exception) {}
         }
         fetchPlaylist()
+    }
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun setupAdsterraBanner() {
+        adWebView.setBackgroundColor(Color.BLACK)
+        adWebView.isVerticalScrollBarEnabled = false
+        adWebView.isHorizontalScrollBarEnabled = false
+        adWebView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            }
+        }
+        adWebView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) request?.url?.toString() else null
+                return openExternalUrl(url)
+            }
+            @Deprecated("Deprecated in Java")
+            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = openExternalUrl(url)
+
+            private fun openExternalUrl(url: String?): Boolean {
+                if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {}
+                    return true
+                }
+                return false
+            }
+        }
+
+        val adHtml = """
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+                <style>
+                    html, body { margin: 0; padding: 0; width: 100%; height: 50px; background: #000000; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+                </style>
+            </head>
+            <body>
+                <script>
+                  atOptions = {
+                    'key' : '087fad16443df37958788a315ef0bd7e',
+                    'format' : 'iframe',
+                    'height' : 50,
+                    'width' : 320,
+                    'params' : {}
+                  };
+                </script>
+                <script data-cfasync="false" src="https://bauval.org/22/087fad16443df37958788a315ef0bd7e"></script>
+            </body>
+            </html>
+        """.trimIndent()
+
+        adWebView.loadDataWithBaseURL("https://jamaleko.github.io", adHtml, "text/html", "UTF-8", null)
     }
 
     private fun toggleFullscreen(fullscreen: Boolean) {
@@ -105,38 +153,28 @@ class MainActivity : AppCompatActivity() {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
             params.height = ViewGroup.LayoutParams.MATCH_PARENT
+            adWebView.visibility = View.GONE
         } else {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-            params.height = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 220f, resources.displayMetrics
-            ).toInt()
+            params.height = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 220f, resources.displayMetrics).toInt()
+            adWebView.visibility = View.VISIBLE
         }
         playerContainer.layoutParams = params
     }
 
     override fun onBackPressed() {
-        if (isFullscreen) {
-            toggleFullscreen(false)
-        } else {
-            super.onBackPressed()
-        }
+        if (isFullscreen) toggleFullscreen(false) else super.onBackPressed()
     }
-
     private fun showQualityDialog() {
         val currentPlayer = player ?: return
-        val tracks = currentPlayer.currentTracks
-        val hasVideoTracks = tracks.groups.any { it.type == C.TRACK_TYPE_VIDEO && it.isSupported }
+        val hasVideoTracks = currentPlayer.currentTracks.groups.any { it.type == C.TRACK_TYPE_VIDEO && it.isSupported }
         if (!hasVideoTracks) {
             Toast.makeText(this, "Pilihan kualitas belum tersedia untuk saluran ini", Toast.LENGTH_SHORT).show()
             return
         }
-        TrackSelectionDialogBuilder(
-            this,
-            "Pilih Kualitas Video",
-            currentPlayer,
-            C.TRACK_TYPE_VIDEO
-        ).setShowDisableOption(false)
+        TrackSelectionDialogBuilder(this, "Pilih Kualitas Video", currentPlayer, C.TRACK_TYPE_VIDEO)
+            .setShowDisableOption(false)
             .setAllowAdaptiveSelections(true)
             .build()
             .show()
