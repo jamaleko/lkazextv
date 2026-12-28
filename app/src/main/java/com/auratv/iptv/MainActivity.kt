@@ -48,6 +48,18 @@ class MainActivity : AppCompatActivity() {
     private var selectedGroup: String = "Indonesia 2"
     private var isFullscreen = false
 
+    // Timer Auto-Refresh Iklan (60 Detik)
+    private val adRefreshHandler = Handler(Looper.getMainLooper())
+    private val adRefreshInterval = 60_000L
+    private val adRefreshRunnable = object : Runnable {
+        override fun run() {
+            if (!isFullscreen && ::adWebView.isInitialized && adWebView.visibility == View.VISIBLE) {
+                loadAdsterraHtml()
+                adRefreshHandler.postDelayed(this, adRefreshInterval)
+            }
+        }
+    }
+
     private val okHttpClient: OkHttpClient by lazy {
         Tls12SocketFactory.enableTls12(OkHttpClient.Builder()).build()
     }
@@ -119,6 +131,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        loadAdsterraHtml()
+        startAdTimer()
+    }
+
+    private fun loadAdsterraHtml() {
         val adHtml = """
             <!DOCTYPE html>
             <html>
@@ -146,6 +163,17 @@ class MainActivity : AppCompatActivity() {
         adWebView.loadDataWithBaseURL("https://jamaleko.github.io", adHtml, "text/html", "UTF-8", null)
     }
 
+    private fun startAdTimer() {
+        stopAdTimer()
+        if (!isFullscreen) {
+            adRefreshHandler.postDelayed(adRefreshRunnable, adRefreshInterval)
+        }
+    }
+
+    private fun stopAdTimer() {
+        adRefreshHandler.removeCallbacks(adRefreshRunnable)
+    }
+
     private fun toggleFullscreen(fullscreen: Boolean) {
         isFullscreen = fullscreen
         val params = playerContainer.layoutParams
@@ -153,12 +181,14 @@ class MainActivity : AppCompatActivity() {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
             params.height = ViewGroup.LayoutParams.MATCH_PARENT
-            adWebView.visibility = View.GONE
+            adWebView.visibility = ViewGroup.GONE
+            stopAdTimer()
         } else {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
             params.height = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 220f, resources.displayMetrics).toInt()
             adWebView.visibility = View.VISIBLE
+            startAdTimer()
         }
         playerContainer.layoutParams = params
     }
@@ -269,9 +299,26 @@ class MainActivity : AppCompatActivity() {
         return Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!isFullscreen) startAdTimer()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        stopAdTimer()
+    }
+
     override fun onStop() {
         super.onStop()
+        stopAdTimer()
         player?.release()
         player = null
+    }
+
+    override fun onDestroy() {
+        stopAdTimer()
+        adWebView.destroy()
+        super.onDestroy()
     }
 }
