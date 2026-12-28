@@ -33,7 +33,8 @@ import java.io.IOException
 import java.security.Security
 
 class MainActivity : AppCompatActivity() {
-    private val playlistUrl = "https://raw.githubusercontent.com/jamaleko/dhanytv/refs/heads/main/dhanytv.m3u"
+    private val playlistUrl1 = "https://raw.githubusercontent.com/jamaleko/dhanytv/refs/heads/main/dhanytv.m3u"
+    private val playlistUrl2 = "https://raw.githubusercontent.com/Bluestraveller13/super-duper-spork/refs/heads/main/KITKATJOSS"
     private lateinit var playerContainer: FrameLayout
     private lateinit var playerView: StyledPlayerView
     private lateinit var loadingProgress: ProgressBar
@@ -212,22 +213,53 @@ class MainActivity : AppCompatActivity() {
 
     private fun fetchPlaylist() {
         loadingProgress.visibility = View.VISIBLE
-        okHttpClient.newCall(Request.Builder().url(playlistUrl).build()).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                runOnUiThread {
-                    loadingProgress.visibility = View.GONE
-                    Toast.makeText(this@MainActivity, "Gagal: ${e.message}", Toast.LENGTH_LONG).show()
+        val urls = listOf(playlistUrl1, playlistUrl2)
+        val results = arrayOfNulls<List<Channel>>(urls.size)
+        var completed = 0
+
+        urls.forEachIndexed { index, url ->
+            okHttpClient.newCall(Request.Builder().url(url).build()).enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    runOnUiThread {
+                        results[index] = emptyList()
+                        completed++
+                        if (completed == urls.size) {
+                            finishLoadingPlaylists(results)
+                        }
+                    }
                 }
-            }
-            override fun onResponse(call: Call, response: Response) {
-                val parsed = M3uParser.parse(response.body()?.string() ?: "")
-                runOnUiThread {
-                    loadingProgress.visibility = View.GONE
-                    allChannels = parsed
-                    setupSpinner()
+
+                override fun onResponse(call: Call, response: Response) {
+                    val bodyStr = response.body()?.string() ?: ""
+                    val parsed = M3uParser.parse(bodyStr)
+                    runOnUiThread {
+                        results[index] = if (index == 1) {
+                            // Ubah semua channel dari KITKATJOSS menjadi grup "Indonesia 2"
+                            parsed.map { it.copy(group = "Indonesia 2") }
+                        } else {
+                            parsed
+                        }
+                        completed++
+                        if (completed == urls.size) {
+                            finishLoadingPlaylists(results)
+                        }
+                    }
                 }
-            }
-        })
+            })
+        }
+    }
+
+    private fun finishLoadingPlaylists(results: Array<List<Channel>?>) {
+        loadingProgress.visibility = View.GONE
+        // Gabungkan KITKATJOSS (Indonesia 2) di urutan atas, diikuti dhanytv.m3u
+        val list2 = results[1] ?: emptyList()
+        val list1 = results[0] ?: emptyList()
+        allChannels = list2 + list1
+
+        if (allChannels.isEmpty()) {
+            Toast.makeText(this, "Gagal memuat daftar saluran", Toast.LENGTH_LONG).show()
+        }
+        setupSpinner()
     }
 
     private fun setupSpinner() {
